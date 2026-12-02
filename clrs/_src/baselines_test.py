@@ -17,7 +17,9 @@
 
 import copy
 import functools
+import os
 from typing import Generator
+from unittest import mock
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -85,6 +87,38 @@ def _remove_permutation_from_spec(spec):
 
 
 class BaselinesTest(parameterized.TestCase):
+
+  def test_default_checkpoint_path_is_in_home_directory(self):
+    """Test that checkpoints default to a directory in the user's home."""
+    home = self.create_tempdir().full_path
+    self.enter_context(mock.patch.dict(os.environ, {'HOME': home}))
+
+    batch_size = 4
+    length = 8
+    algo = 'insertion_sort'
+    spec = _remove_permutation_from_spec(specs.SPECS[algo])
+    batch = next(_make_iterable_sampler(algo, batch_size, length))
+    processor_factory = processors.get_processor_factory(
+        'mpnn', use_ln=False, nb_triplet_fts=0
+    )
+    with chex.fake_jit():
+      model = baselines.BaselineModel(
+          spec,
+          dummy_trajectory=batch,
+          processor_factory=processor_factory,
+          hidden_dim=8,
+      )
+      model.init(batch.features, seed=0)  # pyrefly: ignore[bad-argument-type]
+
+    expected_path = os.path.join(home, '.clrs', 'checkpoints')
+    self.assertEqual(model.checkpoint_path, expected_path)
+
+    params = model.params
+    model.save_model('model.pkl')
+    self.assertTrue(os.path.isfile(os.path.join(expected_path, 'model.pkl')))
+    model.params = jax.tree_util.tree_map(np.zeros_like, params)
+    model.restore_model('model.pkl')
+    jax.tree_util.tree_map(np.testing.assert_array_equal, params, model.params)
 
   def test_full_vs_chunked(self):
     """Test that chunking does not affect gradients."""

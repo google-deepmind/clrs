@@ -39,7 +39,7 @@ python3 -m clrs.examples.run
 ```
 
 If this is the first run of the example, the dataset will be downloaded and
-stored in `--dataset_path` (default '/tmp/CLRS30').
+stored in `--dataset_path` (default '~/.clrs/CLRS30').
 Alternatively, you can also download and extract https://storage.googleapis.com/dm-clrs/CLRS30_v1.0.0.tar.gz
 
 ## Algorithms as graphs

@@ -146,6 +146,11 @@ def _maybe_pmap_rng_key(rng_key: _Array):
   return jax.device_put(jnp.stack(list(pmap_rng_keys)), sharding)
 
 
+def _default_checkpoint_path() -> str:
+  """Returns the default checkpoint directory in the user's home directory."""
+  return os.path.join(os.path.expanduser('~'), '.clrs', 'checkpoints')
+
+
 class BaselineModel(model.Model):
   """Model implementation with selectable message passing algorithm."""
 
@@ -161,7 +166,7 @@ class BaselineModel(model.Model):
       use_lstm: bool = False,
       learning_rate: float = 0.005,
       grad_clip_max_norm: float = 0.0,
-      checkpoint_path: str = '/tmp/clrs3',
+      checkpoint_path: Optional[str] = None,
       freeze_processor: bool = False,
       dropout_prob: float = 0.0,
       hint_teacher_forcing: float = 0.0,
@@ -193,7 +198,8 @@ class BaselineModel(model.Model):
       use_lstm: Whether to insert an LSTM after message passing.
       learning_rate: Learning rate for training.
       grad_clip_max_norm: if greater than 0, the maximum norm of the gradients.
-      checkpoint_path: Path for loading/saving checkpoints.
+      checkpoint_path: Path for loading/saving checkpoints. Defaults to
+        `~/.clrs/checkpoints` in the current user's home directory.
       freeze_processor: If True, the processor weights will be frozen and
         only encoders and decoders (and, if used, the lstm) will be trained.
       dropout_prob: Dropout rate in the message-passing stage.
@@ -226,6 +232,8 @@ class BaselineModel(model.Model):
     assert hint_repred_mode in ['soft', 'hard', 'hard_on_eval']
 
     self.decode_hints = decode_hints
+    if checkpoint_path is None:
+      checkpoint_path = _default_checkpoint_path()
     self.checkpoint_path = checkpoint_path
     self.name = name
     self._freeze_processor = freeze_processor
