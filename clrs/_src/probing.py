@@ -183,7 +183,7 @@ def split_stages(
       if not ((data == 0) | (data == 1) | (data == -1)).all():  # pyrefly: ignore[missing-attribute]
         raise ProbeError(f'0|1|-1 `data` for probe "{name}"')
       if t in [_Type.MASK_ONE, _Type.CATEGORICAL
-              ] and not np.all(np.sum(np.abs(data), -1) == 1):
+              ] and not np.all(np.sum(np.abs(data), -1) == 1):  # pyrefly: ignore[no-matching-overload]
         raise ProbeError(f'Expected one-hot `data` for probe "{name}"')
 
     dim_to_expand = 1 if stage == _Stage.HINT else 0
