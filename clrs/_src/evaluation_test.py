@@ -50,6 +50,44 @@ class EvaluationTest(absltest.TestCase):
     self.assertEqual(output.location, specs.Location.NODE)
     np.testing.assert_allclose(output.data, expected_output)
 
+  def test_mask_f1_boundary_predictions(self):
+    def _eval_mask(pred_data, truth_data):
+      truth = probing.DataPoint(
+          name='m',
+          type_=specs.Type.MASK,
+          location=specs.Location.NODE,
+          data=np.asarray(truth_data, dtype=np.float32),
+      )
+      pred = probing.DataPoint(
+          name='m',
+          type_=specs.Type.MASK,
+          location=specs.Location.NODE,
+          data=np.asarray(pred_data, dtype=np.float32),
+      )
+      return evaluation.evaluate((truth,), {'m': pred})['m']
+
+    # Constant 0.5 (sigmoid(0.0)) predicts negative for every element, so
+    # positive ground-truth entries must be counted as false negatives (F1=0).
+    np.testing.assert_allclose(
+        _eval_mask([0.5, 0.5, 0.5, 0.5], [1.0, 1.0, 0.0, 0.0]), 0.0
+    )
+
+    # Partial boundary case: tp=1, fp=0, fn=1 -> precision=1, recall=0.5,
+    # F1 = 2/3.
+    np.testing.assert_allclose(
+        _eval_mask([0.9, 0.5, 0.1, 0.0], [1.0, 1.0, 0.0, 0.0]), 2.0 / 3.0
+    )
+
+    # All-negative truth with all-0.5 predictions has tp=fp=fn=0 -> F1=1.
+    np.testing.assert_allclose(
+        _eval_mask([0.5, 0.5, 0.5], [0.0, 0.0, 0.0]), 1.0
+    )
+
+    # Masked entries remain ignored even when predicted at 0.5.
+    np.testing.assert_allclose(
+        _eval_mask([0.9, 0.5], [1.0, specs.OutputClass.MASKED]), 1.0
+    )
+
 
 if __name__ == '__main__':
   absltest.main()
