@@ -170,7 +170,7 @@ def _mask_fn(pred, truth):
   # Use F1 score for the masked outputs to address any imbalance
   tp = np.sum((((pred > 0.5) * (truth > 0.5)) * 1.0) * mask)
   fp = np.sum((((pred > 0.5) * (truth < 0.5)) * 1.0) * mask)
-  fn = np.sum((((pred < 0.5) * (truth > 0.5)) * 1.0) * mask)
+  fn = np.sum((((pred <= 0.5) * (truth > 0.5)) * 1.0) * mask)
 
   # Protect against division by zero
   if tp + fp > 0:
