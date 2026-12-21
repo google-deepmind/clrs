@@ -675,7 +675,7 @@ class BaselineModelChunked(BaselineModel):
     mp_state = _maybe_pmap_reshape(mp_state, split_axis=0)
 
     loss, mp_state, grads = self.jitted_grad(
-        self._device_params, rng_keys, feedback, mp_state, algorithm_index)
+        self._device_params, rng_keys, feedback, mp_state, algorithm_index)  # pyrefly: ignore[bad-argument-count]
     loss = _maybe_pick_first_pmapped(loss)
     grads = _maybe_pick_first_pmapped(grads)
     mp_state = _maybe_restack_from_pmap(mp_state)
@@ -698,7 +698,7 @@ class BaselineModelChunked(BaselineModel):
     loss, self._device_params, self._device_opt_state, mp_state = (
         self.jitted_feedback(
             self._device_params, rng_keys, feedback,
-            mp_state, self._device_opt_state, algorithm_index))
+            mp_state, self._device_opt_state, algorithm_index))  # pyrefly: ignore[bad-argument-count]
     loss = _maybe_pick_first_pmapped(loss)
     mp_state = _maybe_restack_from_pmap(mp_state)
     self.mp_states[length_index][algorithm_index] = mp_state
