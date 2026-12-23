@@ -22,6 +22,7 @@ Currently implements the following:
 - Articulation points
 - Bridges
 - Kosaraju's strongly-connected components (Aho et al., 1974)
+- Tarjan's strongly-connected components (Tarjan, 1972)
 - Kruskal's minimum spanning tree (Kruskal, 1956)
 - Prim's minimum spanning tree (Prim, 1957)
 - Bellman-Ford's single-source shortest path (Bellman, 1958)
@@ -924,6 +925,97 @@ def strongly_connected_components(A: _Array) -> _Out:
   )
   probing.finalize(probes)
 
+  return scc_id, probes
+
+
+def tarjan_scc(A: _Array) -> _Out:
+  """Returns each vertex's SCC root using Tarjan's algorithm.
+
+  Nonzero entries of the square adjacency matrix `A` represent directed
+  edges. The representative of a component is its first discovered vertex.
+  """
+  chex.assert_rank(A, 2)
+  num_nodes = A.shape[0]
+  chex.assert_shape(A, (num_nodes, num_nodes))
+  probes = probing.initialize(specs.SPECS['tarjan_scc'])
+
+  nodes = np.arange(num_nodes)
+  probing.push(
+      probes,
+      specs.Stage.INPUT,
+      next_probe={
+          'pos': nodes / num_nodes,
+          'A': np.copy(A),
+          'adj': probing.graph(A),
+      },
+  )
+
+  scc_id = nodes.copy()
+  parent = nodes.copy()
+  index = np.zeros(num_nodes, dtype=np.int32)
+  low = np.zeros_like(index)
+  on_stack = np.zeros(num_nodes, dtype=bool)
+  next_index = 1
+  dfs_stack = []
+  component_stack = []
+
+  def push_hint():
+    probing.push(
+        probes,
+        specs.Stage.HINT,
+        next_probe={
+            'scc_id_h': scc_id.copy(),
+            'parent': parent.copy(),
+            'index': index.copy(),
+            'low': low.copy(),
+            'on_stack': on_stack.copy(),
+        },
+    )
+
+  def discover(node):
+    nonlocal next_index
+    index[node] = low[node] = next_index
+    next_index += 1
+    dfs_stack.append((node, iter(np.flatnonzero(A[node]))))
+    component_stack.append(node)
+    on_stack[node] = True
+    push_hint()
+
+  push_hint()
+  for root in nodes:
+    if index[root] != 0:
+      continue
+    discover(root)
+    while dfs_stack:
+      node, neighbors = dfs_stack[-1]
+      neighbor = next(neighbors, None)
+      if neighbor is not None:
+        if index[neighbor] == 0:
+          parent[neighbor] = node
+          discover(neighbor)
+        elif on_stack[neighbor] and index[neighbor] < low[node]:
+          low[node] = index[neighbor]
+          push_hint()
+        continue
+
+      # A completed DFS frame may stay on the component stack until the
+      # root of its SCC finishes.
+      if low[node] == index[node]:
+        while True:
+          member = component_stack.pop()
+          scc_id[member] = node
+          on_stack[member] = False
+          if member == node:
+            break
+
+      dfs_stack.pop()
+      if dfs_stack:
+        predecessor = parent[node]
+        low[predecessor] = min(low[predecessor], low[node])
+      push_hint()
+
+  probing.push(probes, specs.Stage.OUTPUT, next_probe={'scc_id': scc_id.copy()})
+  probing.finalize(probes)
   return scc_id, probes
 
 

@@ -160,6 +160,10 @@ support more algorithms in the future.
   - Graham scan convex hull algorithm (Graham, 1972)
   - Jarvis' march convex hull algorithm (Jarvis, 1973)
 
+Tarjan's strongly connected components algorithm is available separately as
+`tarjan_scc` through `build_sampler`, using the same graph sampler as Kosaraju's
+algorithm.
+
 ### Baselines
 
 Models consist of a *processor* and a number of *encoders* and *decoders*.

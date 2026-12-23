@@ -165,6 +165,38 @@ class GraphsTest(absltest.TestCase):
     out, _ = graphs.strongly_connected_components(UNDIRECTED)
     np.testing.assert_array_equal(expected_undirected, out)
 
+  def test_tarjan_scc(self):
+    # The second cycle reaches the first, which is already off the stack.
+    adjacency = np.array([
+        [0, 1, 0, 0, 0],
+        [1, 0, 0, 0, 0],
+        [1, 0, 0, 1, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 0, 0, 1],
+    ])
+    out, _ = graphs.tarjan_scc(adjacency)
+    np.testing.assert_array_equal([0, 0, 2, 2, 4], out)
+
+  def test_tarjan_scc_separates_cycles_in_one_dfs_tree(self):
+    adjacency = np.array([
+        [0, 1, 0, 0],
+        [1, 0, 1, 0],
+        [0, 0, 0, 1],
+        [0, 0, 1, 0],
+    ])
+    out, _ = graphs.tarjan_scc(adjacency)
+    np.testing.assert_array_equal([0, 0, 2, 2], out)
+
+  def test_tarjan_scc_retains_vertices_after_dfs_return(self):
+    # Vertex 1 has finished its DFS frame when the edge from 2 reaches it.
+    adjacency = np.array([
+        [0, 1, 1],
+        [1, 0, 0],
+        [0, 1, 0],
+    ])
+    out, _ = graphs.tarjan_scc(adjacency)
+    np.testing.assert_array_equal([0, 0, 0], out)
+
   def test_mst_kruskal(self):
     expected = np.array([
         [0, 1, 0, 0, 0],
