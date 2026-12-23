@@ -27,6 +27,19 @@ import numpy as np
 
 class SamplersTest(parameterized.TestCase):
 
+  def test_tarjan_scc_sampler(self):
+    sampler, _ = samplers.build_sampler('tarjan_scc', 3, 8, seed=0)
+    feedback = sampler.next()
+    output, = feedback.outputs
+    self.assertEqual(output.name, 'scc_id')
+    self.assertEqual(output.data.shape, (3, 8))
+    hints = {hint.name: hint.data for hint in feedback.features.hints}
+    for i, length in enumerate(feedback.features.lengths):
+      last_step = int(length) - 1
+      np.testing.assert_array_equal(
+          hints['scc_id_h'][last_step, i], output.data[i])
+      np.testing.assert_array_equal(hints['on_stack'][last_step, i], 0)
+
   @parameterized.parameters(*specs.CLRS_30_ALGS)
   def test_sampler_determinism(self, name):
     num_samples = 3

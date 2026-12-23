@@ -321,6 +321,17 @@ SPECS = types.MappingProxyType({
         'time': (Stage.HINT, Location.GRAPH, Type.SCALAR),
         'phase': (Stage.HINT, Location.GRAPH, Type.MASK),
     },
+    'tarjan_scc': {
+        'pos': (Stage.INPUT, Location.NODE, Type.SCALAR),
+        'A': (Stage.INPUT, Location.EDGE, Type.SCALAR),
+        'adj': (Stage.INPUT, Location.EDGE, Type.MASK),
+        'scc_id': (Stage.OUTPUT, Location.NODE, Type.POINTER),
+        'scc_id_h': (Stage.HINT, Location.NODE, Type.POINTER),
+        'parent': (Stage.HINT, Location.NODE, Type.POINTER),
+        'index': (Stage.HINT, Location.NODE, Type.SCALAR),
+        'low': (Stage.HINT, Location.NODE, Type.SCALAR),
+        'on_stack': (Stage.HINT, Location.NODE, Type.MASK),
+    },
     'articulation_points': {
         'pos': (Stage.INPUT, Location.NODE, Type.SCALAR),
         'A': (Stage.INPUT, Location.EDGE, Type.SCALAR),

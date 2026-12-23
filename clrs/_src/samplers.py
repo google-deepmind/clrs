@@ -839,6 +839,7 @@ SAMPLERS = {
     'dfs': DfsSampler,
     'topological_sort': TopoSampler,
     'strongly_connected_components': SccSampler,
+    'tarjan_scc': SccSampler,
     'articulation_points': ArticulationSampler,
     'bridges': ArticulationSampler,
     'bfs': BfsSampler,
