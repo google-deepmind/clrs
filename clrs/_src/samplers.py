@@ -672,7 +672,13 @@ class MatcherSampler(Sampler):
     length_haystack = length - length_needle
     needle = self._random_string(length=length_needle, chars=chars)
     haystack = self._random_string(length=length_haystack, chars=chars)
-    embed_pos = self._rng.choice(length_haystack - length_needle)
+    # The needle can be placed at any position in [0, length_haystack -
+    # length_needle]. `np.random.choice` samples from [0, n), so we need the
+    # `+ 1` to make the last valid position (needle flush at the end of the
+    # haystack) reachable. Without it, the last valid position is never
+    # sampled and `choice(0)` raises when needle and haystack have equal
+    # length.
+    embed_pos = self._rng.choice(length_haystack - length_needle + 1)
     haystack[embed_pos:embed_pos + length_needle] = needle
     return [haystack, needle]
 
@@ -817,7 +823,8 @@ class ConvexHullSampler(Sampler):
       return [xs, ys]
 
     raise RuntimeError(
-        f'Could not sample {length} stable points within {10000} tries.'
+        f'Could not sample {length} stable points within '
+        f'{collinearity_resampling_attempts} tries.'
     )
 
 
